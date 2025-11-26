@@ -99,7 +99,7 @@ in
       (lib.hm.assertions.assertPlatform "services.easyeffects" pkgs lib.platforms.linux)
     ];
 
-    home.packages = with pkgs; lib.optional olderThan8 at-spi2-core ++ [ cfg.package ]; # Only include if easyeffects version is below 8.0.0
+    home.packages = with pkgs; [ cfg.package ] ++ lib.optional olderThan8 at-spi2-core; # Only include if easyeffects version is below 8.0.0
 
     xdg.dataFile = lib.mkIf (cfg.extraPresets != { }) (
       lib.mapAttrs' (
@@ -124,24 +124,19 @@ in
       Service = {
         ExecStart =
           if olderThan8 then
-            "${cfg.package}/bin/easyeffects --gapplication-service ${presetOpts}"
+            "${lib.getExe cfg.package} --gapplication-service ${presetOpts}"
           else
-            "${cfg.package}/bin/easyeffects --hide-window --service-mode ${presetOpts}";
+            "${lib.getExe cfg.package} --hide-window --service-mode ${presetOpts}";
         ExecStop = "${cfg.package}/bin/easyeffects --quit";
         KillMode = "mixed";
         Restart = "on-failure";
         RestartSec = 5;
         TimeoutStopSec = 10;
       }
-      // (
-        if olderThan8 then
-          {
-            Type = "dbus";
-            BusName = "com.github.wwmm.easyeffects";
-          }
-        else
-          { }
-      );
+      // lib.optionalAttrs olderThan8 {
+        Type = builtins.trace "adds dbus stuff" "dbus";
+        BusName = "com.github.wwmm.easyeffects";
+      };
     };
   };
 }
